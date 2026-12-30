@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { RotateCcw, ChevronDown } from "lucide-react";
+
 const ASSETS = "/cards/muslim-card1";
 
 const DUA = "بارك الله لكما وبارك عليكما وجمع بينكما بخير";
@@ -27,43 +29,87 @@ const events = [
 ];
 
 function Ornament() {
-  return <div className="ornament" aria-hidden="true"><span/><b>✧</b><span/></div>;
+  return <div className="ornament" aria-hidden="true"><span /><b>✧</b><span /></div>;
 }
 
 
-function Opening({ onOpen }: { onOpen: () => void }) {
-  const ribbon = useRef<HTMLVideoElement>(null);
-  const reveal = useRef<HTMLVideoElement>(null);
-  const [phase, setPhase] = useState<"ready" | "ribbon" | "reveal">("ready");
-  const [retry, setRetry] = useState(false);
-  const started = useRef(false);
+const frames = Array.from({ length: 48 }, (_, i) =>
+  ASSETS + "/opening/ribbon/" + String(i + 1).padStart(2, "0") + ".jpg"
+);
 
-  function play(video: HTMLVideoElement | null) {
-    setRetry(false);
-    video?.play().catch(() => setRetry(true));
-  }
+function Opening({ onOpen }: { onOpen: () => void }) {
+  const [phase, setPhase] = useState<"ready" | "pull" | "split" | "reveal" | "still">("ready");
+  const cover = useRef<HTMLDivElement>(null);
+  const reveal = useRef<HTMLVideoElement>(null);
+  const images = useRef<HTMLImageElement[]>([]);
+  const origin = useRef<number | null>(null);
+
+  useEffect(() => {
+    images.current = frames.map(src => {
+      const image = new Image();
+      image.src = src;
+      return image;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (phase === "pull") {
+      const start = performance.now();
+      let id: number;
+      let last = -1;
+      const animate = (now: number) => {
+        const elapsed = now - start;
+        const index = Math.min(47, Math.floor(elapsed / 1000 * 48));
+        for (let i = index; i > last; i--) {
+          if (images.current[i].naturalWidth) {
+            cover.current?.style.setProperty("--frame", "url(" + frames[i] + ")");
+            last = i;
+            break;
+          }
+        }
+        if (elapsed >= 1200) setPhase("split");
+        else id = requestAnimationFrame(animate);
+      };
+      id = requestAnimationFrame(animate);
+      return () => cancelAnimationFrame(id);
+    }
+    if (phase === "split") {
+      const timeout = window.setTimeout(() => setPhase("reveal"), 560);
+      return () => window.clearTimeout(timeout);
+    }
+    if (phase === "reveal") {
+      const film = reveal.current!;
+      film.playbackRate = 1.9;
+      let cancelled = false;
+      film.play().catch(() => {
+        if (!cancelled) setPhase("still");
+      });
+      return () => { cancelled = true; };
+    }
+  }, [phase]);
+
   function start() {
-    if (started.current) return;
-    started.current = true;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return onOpen();
-    setPhase("ribbon");
-    play(ribbon.current);
+    setPhase(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "still" : "pull");
   }
-  function next() {
-    setPhase("reveal");
-    play(reveal.current);
-  }
+  const showing = phase === "reveal" || phase === "still";
   return <div className="intro-overlay">
     <div className="intro-stage">
-      <video ref={reveal} className="opening-image" muted playsInline preload="auto"
-        src="/reveal.mp4" onEnded={onOpen} onError={() => { if (reveal.current?.error && started.current) setRetry(true); }} />
-      {phase !== "reveal" && <video ref={ribbon} className="opening-image ribbon-film" muted playsInline
-        preload="auto" poster="/ribbon.jpg" src="/ribbon.mp4" onEnded={next}
-        onError={() => { if (started.current) setRetry(true); }} />}
+      {phase === "still" ? <img className="opening-image" src="/reveal.jpg" alt="Huzaifa and Kulsum, 8 January 2027" /> :
+        <video ref={reveal} className="opening-image" muted playsInline preload="auto"
+          poster={ASSETS + "/opening/curtain-closed.png"} src="/reveal.mp4"
+          onEnded={() => setPhase("still")} />}
+      {!showing && <div ref={cover} className={"cover " + phase} aria-hidden="true">
+        <div className="leaf left" /><div className="leaf right" />
+      </div>}
       {phase === "ready" && <button type="button" className="pull-zone" aria-label="Pull the lantern or tap to open the invitation"
-        onPointerUp={start} onClick={start} />}
-      {retry && <button className="resume-film" onClick={() => play(phase === "reveal" ? reveal.current : ribbon.current)}>Continue</button>}
-      {phase !== "ready" && <button className="skip-film" onClick={onOpen}>Skip intro</button>}
+        onPointerDown={e => { origin.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
+        onPointerMove={e => { if (origin.current !== null && e.clientY - origin.current > 22) start(); }}
+        onPointerCancel={() => { origin.current = null; }}
+        onClick={start} />}
+      {showing && <>
+        <button className="replay" aria-label="Replay invitation" onClick={() => { origin.current = null; cover.current?.style.setProperty("--frame", "url(" + frames[0] + ")"); reveal.current?.load(); setPhase("ready"); }}><RotateCcw /></button>
+        <button className="continue" onClick={onOpen}>Continue <ChevronDown /></button>
+      </>}
     </div>
   </div>;
 }
@@ -80,8 +126,8 @@ function Countdown() {
     [Math.floor(seconds / 60) % 60, "Minutes"], [seconds % 60, "Seconds"],
   ];
   return <div className="countdown" aria-label="Countdown to 8 January 2027">
-    <img src={`${ASSETS}/countdown-frame.png`} alt=""/>
-    <div className="countdown-units">{units.map(([n, label]) => <div key={label}><strong>{String(n).padStart(2,"0")}</strong><span>{label}</span></div>)}</div>
+    <img src={`${ASSETS}/countdown-frame.png`} alt="" />
+    <div className="countdown-units">{units.map(([n, label]) => <div key={label}><strong>{String(n).padStart(2, "0")}</strong><span>{label}</span></div>)}</div>
   </div>;
 }
 
@@ -91,16 +137,16 @@ function EventSection({ event }: { event: typeof events[number] }) {
     <div className="event-content animate-in">
       {event.kind === "nikah" && <p className="invite-line">In sha Allah</p>}
       <h2>{event.title}</h2>
-      <Ornament/>
+      <Ornament />
       <p className="event-day">{event.day}</p>
       <p className="event-date">{event.date}</p>
       <p className="event-time">{event.time}</p>
-      <div className="venue-separator"/>
+      <div className="venue-separator" />
       <p className="venue-label">Venue</p>
       <h3>{event.venue}</h3>
       <p className="venue-address">{event.address}</p>
       <a className="map-link" href={maps} target="_blank" rel="noopener noreferrer"><span aria-hidden="true">⌖</span> View Location</a>
-      {event.image && <img className="event-couple" src={`${ASSETS}/${event.image}`} alt="Illustration of the wedding couple" loading="lazy"/>}
+      {event.image && <img className="event-couple" src={`${ASSETS}/${event.image}`} alt="Illustration of the wedding couple" loading="lazy" />}
     </div>
   </section>;
 }
@@ -121,21 +167,24 @@ export default function Invitation() {
     document.querySelectorAll(".animate-in").forEach(el => observer.observe(el));
     return () => observer.disconnect();
   }, [isOpen]);
-  function open() { setIsOpen(true); window.scrollTo(0, 0); }
+  function open() { setIsOpen(true); window.scrollTo({ top: 0, behavior: "instant" }); }
   function toggleMusic() {
     const audio = audioRef.current;
     if (!audio) return;
-    if (audio.paused) audio.play().then(() => setIsPlaying(true)).catch(() => {});
+    if (audio.paused) audio.play().then(() => setIsPlaying(true)).catch(() => { });
     else { audio.pause(); setIsPlaying(false); }
   }
   return <>
     {!isOpen && <Opening onOpen={open} />}
     <main className="invitation" aria-hidden={!isOpen} inert={!isOpen}>
-      <section className="hero-section"><img className="opening-image" src="/reveal.jpg" alt="Huzaifa and Kulsum, Friday 8 January 2027"/><div className="scroll-hint" aria-hidden="true">Scroll to explore <span>⌄</span></div></section>
-      <section className="paper-section verse-section" aria-label="Surah An-Naba 78:8">
+      <section className="hero-section" aria-label="Huzaifa and Kulsum, 8 January 2027">
+        <img className="hero-image" src="/reveal.jpg" alt="Huzaifa and Kulsum, 8 January 2027" />
+        <a className="scroll-hint" href="#verse" aria-label="Scroll down to invitation">Scroll down <span aria-hidden="true">↓</span></a>
+      </section>
+      <section id="verse" className="paper-section verse-section" aria-label="Surah An-Naba 78:8">
         <div className="verse-content animate-in">
           <p lang="ar" dir="rtl">وَخَلَقْنَاكُمْ أَزْوَاجًا</p>
-          <p>And We created you<br/><em>in pairs</em></p>
+          <p>And We created you<br /><em>in pairs</em></p>
           <small>Surah An-Naba 78:8</small>
         </div>
       </section>
@@ -152,26 +201,26 @@ export default function Invitation() {
       <section className="paper-section countdown-section">
         <div className="countdown-content animate-in">
           <h2>Save the Date</h2>
-          <Ornament/>
+          <Ornament />
           <p className="date-hero">8 January 2027</p>
           <p className="countdown-caption">Counting down to our Nikah</p>
-          <Countdown/>
+          <Countdown />
         </div>
       </section>
       {events.map(event => <EventSection key={event.kind} event={event} />)}
       <section className="paper-section closing-section">
         <div className="closing-content animate-in">
           <h2>With Love &amp; Duas</h2>
-          <Ornament/>
+          <Ornament />
           <p className="dua" lang="ar" dir="rtl">{DUA}</p>
           <p className="dua-meaning">May Allah bless you both, shower His blessings upon you both, and unite you in goodness.</p>
-          <Ornament/>
+          <Ornament />
           <p className="closing-copy">We look forward to celebrating this blessed occasion with you.</p>
           <p className="family">From Ansari's family</p>
         </div>
       </section>
     </main>
-    {MUSIC_SRC && <><audio ref={audioRef} src={MUSIC_SRC} loop preload="none"/><button className="music-toggle" onClick={toggleMusic} aria-label={isPlaying ? "Pause music" : "Play music"}>{isPlaying ? "Ⅱ" : "♪"}</button></>}
+    {MUSIC_SRC && <><audio ref={audioRef} src={MUSIC_SRC} loop preload="none" /><button className="music-toggle" onClick={toggleMusic} aria-label={isPlaying ? "Pause music" : "Play music"}>{isPlaying ? "Ⅱ" : "♪"}</button></>}
   </>;
 }
 
