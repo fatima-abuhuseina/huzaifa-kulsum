@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { RotateCcw, ChevronDown } from "lucide-react";
+
 const ASSETS = "/cards/muslim-card1";
 
 const DUA = "بارك الله لكما وبارك عليكما وجمع بينكما بخير";
@@ -31,39 +33,83 @@ function Ornament() {
 }
 
 
-function Opening({ onOpen }: { onOpen: () => void }) {
-  const ribbon = useRef<HTMLVideoElement>(null);
-  const reveal = useRef<HTMLVideoElement>(null);
-  const [phase, setPhase] = useState<"ready" | "ribbon" | "reveal">("ready");
-  const [retry, setRetry] = useState(false);
-  const started = useRef(false);
+const frames = Array.from({ length: 48 }, (_, i) =>
+  ASSETS + "/opening/ribbon/" + String(i + 1).padStart(2, "0") + ".jpg"
+);
 
-  function play(video: HTMLVideoElement | null) {
-    setRetry(false);
-    video?.play().catch(() => setRetry(true));
-  }
+function Opening({ onOpen }: { onOpen: () => void }) {
+  const [phase, setPhase] = useState<"ready" | "pull" | "split" | "reveal" | "still">("ready");
+  const cover = useRef<HTMLDivElement>(null);
+  const reveal = useRef<HTMLVideoElement>(null);
+  const images = useRef<HTMLImageElement[]>([]);
+  const origin = useRef<number | null>(null);
+
+  useEffect(() => {
+    images.current = frames.map(src => {
+      const image = new Image();
+      image.src = src;
+      return image;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (phase === "pull") {
+      const start = performance.now();
+      let id: number;
+      let last = -1;
+      const animate = (now: number) => {
+        const elapsed = now - start;
+        const index = Math.min(47, Math.floor(elapsed / 1000 * 48));
+        for (let i = index; i > last; i--) {
+          if (images.current[i].naturalWidth) {
+            cover.current?.style.setProperty("--frame", "url(" + frames[i] + ")");
+            last = i;
+            break;
+          }
+        }
+        if (elapsed >= 1200) setPhase("split");
+        else id = requestAnimationFrame(animate);
+      };
+      id = requestAnimationFrame(animate);
+      return () => cancelAnimationFrame(id);
+    }
+    if (phase === "split") {
+      const timeout = window.setTimeout(() => setPhase("reveal"), 560);
+      return () => window.clearTimeout(timeout);
+    }
+    if (phase === "reveal") {
+      const film = reveal.current!;
+      film.playbackRate = 1.9;
+      let cancelled = false;
+      film.play().catch(() => {
+        if (!cancelled) setPhase("still");
+      });
+      return () => { cancelled = true; };
+    }
+  }, [phase]);
+
   function start() {
-    if (started.current) return;
-    started.current = true;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return onOpen();
-    setPhase("ribbon");
-    play(ribbon.current);
+    setPhase(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "still" : "pull");
   }
-  function next() {
-    setPhase("reveal");
-    play(reveal.current);
-  }
+  const showing = phase === "reveal" || phase === "still";
   return <div className="intro-overlay">
     <div className="intro-stage">
-      <video ref={reveal} className="opening-image" muted playsInline preload="auto"
-        src="/reveal.mp4" onEnded={onOpen} onError={() => { if (reveal.current?.error && started.current) setRetry(true); }} />
-      {phase !== "reveal" && <video ref={ribbon} className="opening-image ribbon-film" muted playsInline
-        preload="auto" poster="/ribbon.jpg" src="/ribbon.mp4" onEnded={next}
-        onError={() => { if (started.current) setRetry(true); }} />}
+      {phase === "still" ? <img className="opening-image" src="/reveal.jpg" alt="Huzaifa and Kulsum, 8 January 2027" /> :
+        <video ref={reveal} className="opening-image" muted playsInline preload="auto"
+          poster={ASSETS + "/opening/curtain-closed.png"} src="/reveal.mp4"
+          onEnded={() => setPhase("still")} />}
+      {!showing && <div ref={cover} className={"cover " + phase} aria-hidden="true">
+        <div className="leaf left"/><div className="leaf right"/>
+      </div>}
       {phase === "ready" && <button type="button" className="pull-zone" aria-label="Pull the lantern or tap to open the invitation"
-        onPointerUp={start} onClick={start} />}
-      {retry && <button className="resume-film" onClick={() => play(phase === "reveal" ? reveal.current : ribbon.current)}>Continue</button>}
-      {phase !== "ready" && <button className="skip-film" onClick={onOpen}>Skip intro</button>}
+        onPointerDown={e => { origin.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
+        onPointerMove={e => { if (origin.current !== null && e.clientY - origin.current > 22) start(); }}
+        onPointerCancel={() => { origin.current = null; }}
+        onClick={start} />}
+      {showing && <>
+        <button className="replay" aria-label="Replay invitation" onClick={() => { origin.current = null; cover.current?.style.setProperty("--frame", "url(" + frames[0] + ")"); reveal.current?.load(); setPhase("ready"); }}><RotateCcw/></button>
+        <button className="continue" onClick={onOpen}>Continue <ChevronDown/></button>
+      </>}
     </div>
   </div>;
 }
@@ -89,6 +135,7 @@ function EventSection({ event }: { event: typeof events[number] }) {
   const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${event.venue}, ${event.address}`)}`;
   return <section className={`paper-section event-section ${event.kind} ${event.image ? "with-couple" : "without-couple"}`}>
     <div className="event-content animate-in">
+      {event.kind === "nikah" && <p className="invite-line">In sha Allah</p>}
       <h2>{event.title}</h2>
       <Ornament/>
       <p className="event-day">{event.day}</p>
@@ -120,7 +167,7 @@ export default function Invitation() {
     document.querySelectorAll(".animate-in").forEach(el => observer.observe(el));
     return () => observer.disconnect();
   }, [isOpen]);
-  function open() { setIsOpen(true); window.scrollTo(0, 0); }
+  function open() { setIsOpen(true); window.scrollTo({ top: 0, behavior: "instant" }); }
   function toggleMusic() {
     const audio = audioRef.current;
     if (!audio) return;
@@ -130,19 +177,21 @@ export default function Invitation() {
   return <>
     {!isOpen && <Opening onOpen={open} />}
     <main className="invitation" aria-hidden={!isOpen} inert={!isOpen}>
-      <section className="hero-section"><img className="opening-image" src="/reveal.jpg" alt="Huzaifa and Kulsum, Friday 8 January 2027"/><div className="scroll-hint" aria-hidden="true">Scroll to explore <span>⌄</span></div></section>
-      <section className="paper-section welcome-section">
+      <section className="paper-section verse-section" aria-label="Surah An-Naba 78:8">
+        <div className="verse-content animate-in">
+          <p lang="ar" dir="rtl">وَخَلَقْنَاكُمْ أَزْوَاجًا</p>
+          <p>And We created you<br/><em>in pairs</em></p>
+          <small>Surah An-Naba 78:8</small>
+        </div>
+      </section>
+      <section className="paper-section welcome-section" aria-label="The couple and their families">
         <div className="welcome-content animate-in">
-          <p className="bismillah" lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
-          <p className="invite-line">In sha Allah</p>
-          <p className="invite-copy">With the blessings of Allah, we cordially invite you to the Nikah ceremony of</p>
-          <h1>Mohammed Huzaifa<br/>Ansari</h1>
+          <p className="family-ribbon">Together with their families</p>
+          <h1>Mohammed Huzaifa Ansari</h1>
           <p className="parent">Son of Mohammed Umar Ansari</p>
           <div className="name-and">&amp;</div>
           <h2 className="bride-name">Kulsum</h2>
           <p className="parent">Daughter of Syed Maqsood Ali Sahab</p>
-          <Ornament/>
-          <p className="invite-copy">Kindly grace the occasion with your presence and blessings.</p>
         </div>
       </section>
       <section className="paper-section countdown-section">
