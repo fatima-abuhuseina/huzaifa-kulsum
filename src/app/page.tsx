@@ -8,7 +8,7 @@ const ASSETS = "/cards/muslim-card1";
 
 const DUA = "بارك الله لكما وبارك عليكما وجمع بينكما بخير";
 const EVENT_DATE = new Date("2027-01-08T00:00:00+05:30").getTime();
-const MUSIC_SRC: string | null = null; // Set to /music.mp3 once the client's song is provided.
+const MUSIC_SRC: string | null = "/music.mp3";
 
 const events = [
   {
@@ -37,7 +37,7 @@ const frames = Array.from({ length: 48 }, (_, i) =>
   ASSETS + "/opening/ribbon/" + String(i + 1).padStart(2, "0") + ".jpg"
 );
 
-function Opening({ onOpen }: { onOpen: () => void }) {
+function Opening({ onOpen, onStart }: { onOpen: () => void; onStart: () => void }) {
   const [phase, setPhase] = useState<"ready" | "pull" | "split" | "reveal">("ready");
   const cover = useRef<HTMLDivElement>(null);
   const reveal = useRef<HTMLVideoElement>(null);
@@ -89,6 +89,7 @@ function Opening({ onOpen }: { onOpen: () => void }) {
   }, [phase, onOpen]);
 
   function start() {
+    onStart();
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       onOpen();
       return;
@@ -167,6 +168,11 @@ export default function Invitation() {
     return () => observer.disconnect();
   }, [isOpen]);
   const open = useCallback(() => { setIsOpen(true); window.scrollTo({ top: 0, behavior: "instant" }); }, []);
+  const startMusic = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || !audio.paused) return;
+    audio.play().then(() => setIsPlaying(true)).catch(() => { });
+  }, []);
   function toggleMusic() {
     const audio = audioRef.current;
     if (!audio) return;
@@ -174,7 +180,7 @@ export default function Invitation() {
     else { audio.pause(); setIsPlaying(false); }
   }
   return <>
-    {!isOpen && <Opening onOpen={open} />}
+    {!isOpen && <Opening onOpen={open} onStart={startMusic} />}
     <main className="invitation" aria-hidden={!isOpen} inert={!isOpen}>
       <section className="hero-section" aria-label="Huzaifa and Kulsum, 8 January 2027">
         <img className="hero-image" src="/reveal.jpg" alt="Huzaifa and Kulsum, 8 January 2027" />
@@ -220,7 +226,7 @@ export default function Invitation() {
         </div>
       </section>
     </main>
-    {MUSIC_SRC && <><audio ref={audioRef} src={MUSIC_SRC} loop preload="none" /><button className="music-toggle" onClick={toggleMusic} aria-label={isPlaying ? "Pause music" : "Play music"}>{isPlaying ? "Ⅱ" : "♪"}</button></>}
+    {MUSIC_SRC && <><audio ref={audioRef} src={MUSIC_SRC} loop preload="auto" /><button className="music-toggle" onClick={toggleMusic} aria-label={isPlaying ? "Pause music" : "Play music"}>{isPlaying ? "Ⅱ" : "♪"}</button></>}
   </>;
 }
 
