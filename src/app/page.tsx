@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 const ASSETS = "/cards/muslim-card1";
-const LAST_FRAME = 48;
+
 const DUA = "بارك الله لكما وبارك عليكما وجمع بينكما بخير";
 const EVENT_DATE = new Date("2027-01-08T00:00:00+05:30").getTime();
 const MUSIC_SRC: string | null = null; // Set to /music.mp3 once the client's song is provided.
@@ -26,92 +26,44 @@ const events = [
   },
 ];
 
-function frameUrl(frame: number) {
-  return `${ASSETS}/opening/ribbon/${String(frame).padStart(2, "0")}.jpg`;
-}
-
 function Ornament() {
   return <div className="ornament" aria-hidden="true"><span/><b>✧</b><span/></div>;
 }
 
-function RibbonPanel({ frame }: { frame: number }) {
-  return <div className="ribbon-panel" aria-hidden="true">
-    {/* The supplied ribbon animation is reused frame-for-frame; the original
-        printed lettering is covered by a matching paper-texture title layer. */}
-    <img className="opening-image" src={frameUrl(frame)} alt="" draggable={false} />
-    <div className="ribbon-correction">
-      <div className="ribbon-names"><span>Huzaifa</span><i>&amp;</i><em>Kulsum</em></div>
-      <div className="ribbon-date">8 January 2027</div>
-    </div>
-  </div>;
-}
-
-function RevealPanel() {
-  return <div className="reveal-panel" role="img" aria-label="Nikah invitation of Huzaifa and Kulsum, 8 January 2027">
-    <img className="opening-image" src={`${ASSETS}/opening/reveal.jpg`} alt="" draggable={false}/>
-    <div className="reveal-names"><span>Huzaifa</span><i>&amp;</i><em>Kulsum</em></div>
-    <div className="reveal-date">8 JANUARY 2027</div>
-  </div>;
-}
 
 function Opening({ onOpen }: { onOpen: () => void }) {
-  const [frame, setFrame] = useState(1);
-  const [phase, setPhase] = useState<"closed" | "untying" | "opening">("closed");
-  const drag = useRef<{ y: number; frame: number } | null>(null);
-  const frameRef = useRef(1);
-  const raf = useRef(0);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const openingRef = useRef(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  const ribbon = useRef<HTMLVideoElement>(null);
+  const reveal = useRef<HTMLVideoElement>(null);
+  const [phase, setPhase] = useState<"ready" | "ribbon" | "reveal">("ready");
+  const [retry, setRetry] = useState(false);
+  const started = useRef(false);
 
-  useEffect(() => {
-    const images = Array.from({ length: LAST_FRAME }, (_, i) => {
-      const img = new Image(); img.src = frameUrl(i + 1); return img;
-    });
-    const reveal = new Image(); reveal.src = `${ASSETS}/opening/reveal.jpg`; const curtain = new Image(); curtain.src = `${ASSETS}/opening/curtain-closed.png`;
-    return () => { cancelAnimationFrame(raf.current); if (timer.current) clearTimeout(timer.current); void images; };
-  }, []);
-
-  function updateFrame(n: number) { frameRef.current = n; setFrame(n); }
-
-  function finish() {
-    if (openingRef.current) return;
-    openingRef.current = true;
-    setPhase("untying");
-    const start = performance.now();
-    const first = frameRef.current;
-    const duration = Math.max(250, (LAST_FRAME - first) * 26);
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
-      updateFrame(Math.min(LAST_FRAME, Math.round(first + (LAST_FRAME - first) * progress)));
-      if (progress < 1) raf.current = requestAnimationFrame(tick);
-      else {
-        setPhase("opening");
-        timer.current = setTimeout(onOpen, 2850);
-      }
-    };
-    raf.current = requestAnimationFrame(tick);
+  function play(video: HTMLVideoElement | null) {
+    setRetry(false);
+    video?.play().catch(() => setRetry(true));
   }
-
+  function start() {
+    if (started.current) return;
+    started.current = true;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return onOpen();
+    setPhase("ribbon");
+    play(ribbon.current);
+  }
+  function next() {
+    setPhase("reveal");
+    play(reveal.current);
+  }
   return <div className="intro-overlay">
     <div className="intro-stage">
-      <RevealPanel />
-      {phase !== "opening" ? <RibbonPanel frame={frame} /> : <>
-        <div className="door door-left"><img className="opening-image" src={`${ASSETS}/opening/curtain-closed.png`} alt=""/></div>
-        <div className="door door-right"><img className="opening-image" src={`${ASSETS}/opening/curtain-closed.png`} alt=""/></div><div className="ribbon-dismiss"><RibbonPanel frame={LAST_FRAME}/></div>
-      </>}
-      <button ref={buttonRef} className="pull-zone" type="button" aria-label="Pull the lantern or tap to open the invitation"
-        disabled={phase !== "closed"}
-        onPointerDown={e => { drag.current = { y: e.clientY, frame: frameRef.current }; e.currentTarget.setPointerCapture(e.pointerId); }}
-        onPointerMove={e => {
-          if (!drag.current || openingRef.current) return;
-          const delta = Math.max(0, e.clientY - drag.current.y);
-          const stageHeight = e.currentTarget.closest(".intro-stage")?.getBoundingClientRect().height || 700;
-          updateFrame(Math.max(1, Math.min(LAST_FRAME, Math.round(drag.current.frame + delta / (stageHeight * .26) * 47))));
-        }}
-        onPointerUp={e => { if (drag.current) { drag.current = null; e.currentTarget.releasePointerCapture(e.pointerId); finish(); } }}
-        onPointerCancel={() => { drag.current = null; finish(); }}
-        onClick={finish} />
+      <video ref={reveal} className="opening-image" muted playsInline preload="auto"
+        src="/reveal.mp4" onEnded={onOpen} onError={() => { if (reveal.current?.error && started.current) setRetry(true); }} />
+      {phase !== "reveal" && <video ref={ribbon} className="opening-image ribbon-film" muted playsInline
+        preload="auto" poster="/ribbon.jpg" src="/ribbon.mp4" onEnded={next}
+        onError={() => { if (started.current) setRetry(true); }} />}
+      {phase === "ready" && <button type="button" className="pull-zone" aria-label="Pull the lantern or tap to open the invitation"
+        onPointerUp={start} onClick={start} />}
+      {retry && <button className="resume-film" onClick={() => play(phase === "reveal" ? reveal.current : ribbon.current)}>Continue</button>}
+      {phase !== "ready" && <button className="skip-film" onClick={onOpen}>Skip intro</button>}
     </div>
   </div>;
 }
@@ -178,7 +130,7 @@ export default function Invitation() {
   return <>
     {!isOpen && <Opening onOpen={open} />}
     <main className="invitation" aria-hidden={!isOpen} inert={!isOpen}>
-      <section className="hero-section"><RevealPanel/><div className="scroll-hint" aria-hidden="true">Scroll to explore <span>⌄</span></div></section>
+      <section className="hero-section"><img className="opening-image" src="/reveal.jpg" alt="Huzaifa and Kulsum, Friday 8 January 2027"/><div className="scroll-hint" aria-hidden="true">Scroll to explore <span>⌄</span></div></section>
       <section className="paper-section welcome-section">
         <div className="welcome-content animate-in">
           <p className="bismillah" lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
