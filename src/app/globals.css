@@ -70,19 +70,82 @@ img {
 
 .intro-stage {
     position: relative;
-    width: min(100%, 61dvh, 540px);
-    height: 100dvh;
+    width: min(100vw, 56.25svh, 540px);
+    aspect-ratio: 9/16;
     background: #eee7d9;
     overflow: hidden;
     container-type: inline-size;
     box-shadow: 0 0 45px #4b392d33
 }
 
+.ribbon-panel,
+.reveal-panel,
+.door {
+    position: absolute;
+    inset: 0;
+    overflow: hidden
+}
+
 .opening-image {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: fill;
+    user-select: none;
     pointer-events: none
+}
+
+.ribbon-panel {
+    z-index: 2
+}
+
+.reveal-panel {
+    container-type: inline-size
+}
+
+.ribbon-dismiss {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    animation: ribbon-dismiss .26s ease forwards;
+    pointer-events: none
+}
+
+@keyframes ribbon-dismiss {
+    to {
+        opacity: 0;
+        visibility: hidden
+    }
+}
+
+.door {
+    z-index: 3;
+    animation-duration: 2.55s;
+    animation-delay: .24s;
+    animation-timing-function: cubic-bezier(.42, .05, .2, 1);
+    animation-fill-mode: forwards;
+    pointer-events: none
+}
+
+.door-left {
+    clip-path: inset(0 50% 0 0);
+    animation-name: open-left
+}
+
+.door-right {
+    clip-path: inset(0 0 0 50%);
+    animation-name: open-right
+}
+
+@keyframes open-left {
+    to {
+        transform: translateX(-51%)
+    }
+}
+
+@keyframes open-right {
+    to {
+        transform: translateX(51%)
+    }
 }
 
 .hero-section {
@@ -546,70 +609,29 @@ img {
 
 .pull-zone {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 4;
-    cursor: grab;
-    background: transparent;
+    z-index: 5;
+    left: 20%;
+    right: 20%;
+    top: 47%;
+    bottom: 12%;
     border: 0;
+    background: transparent;
+    cursor: grab;
     touch-action: none;
-    outline-offset: -5px
+    outline-offset: -4px
 }
 
 .pull-zone:focus-visible {
-    outline: 3px solid var(--gold)
+    outline: 3px solid #986a29;
+    border-radius: 20px
 }
 
 .pull-zone:active {
     cursor: grabbing
 }
 
-.cover {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    --frame: url('/cards/muslim-card1/opening/ribbon/01.jpg')
-}
-
-.leaf {
-    width: calc(50% + 1px);
-    height: 100%;
-    position: relative;
-    overflow: hidden
-}
-
-.leaf::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    width: 100cqw;
-    height: 100%;
-    background: var(--frame) center/cover no-repeat
-}
-
-.left::before {
-    left: 0
-}
-
-.right {
-    margin-left: -2px
-}
-
-.right::before {
-    right: 0
-}
-
-.split .leaf {
-    transition: transform .55s cubic-bezier(.65, 0, .35, 1)
-}
-
-.split .left {
-    transform: translateX(-101%)
-}
-
-.split .right {
-    transform: translateX(101%)
+.pull-zone:disabled {
+    pointer-events: none
 }
 
 .replay,
@@ -663,11 +685,21 @@ img {
 }
 
 @media(max-aspect-ratio:9/16) {
-    .opening-image {
-        object-fit: fill
+    .intro-stage {
+        width: 100vw;
+        max-width: 540px;
+        max-height: 100svh;
+        aspect-ratio: 9/16
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    .door {
+        animation-duration: .01s;
+        animation-delay: 0s
     }
 
-    .leaf::before {
-        background-size: 100% 100%
+    .ribbon-dismiss {
+        animation-duration: .01s
     }
 }

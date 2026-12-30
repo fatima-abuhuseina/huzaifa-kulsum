@@ -33,83 +33,107 @@ function Ornament() {
 }
 
 
-const frames = Array.from({ length: 48 }, (_, i) =>
-  ASSETS + "/opening/ribbon/" + String(i + 1).padStart(2, "0") + ".jpg"
-);
+const LAST_FRAME = 48;
+const frameUrl = (n: number) =>
+  `${ASSETS}/opening/ribbon/${String(n).padStart(2, "0")}.jpg`;
+
+function RibbonPanel({ frame }: { frame: number }) {
+  return <div className="ribbon-panel" aria-hidden="true">
+    <img className="opening-image" src={frameUrl(frame)} alt="" draggable={false} />
+  </div>;
+}
+
+function RevealPanel() {
+  return <div className="reveal-panel" role="img" aria-label="Nikah invitation of Huzaifa and Kulsum, 8 January 2027">
+    <img className="opening-image" src="/reveal.jpg" alt="" draggable={false} />
+  </div>;
+}
 
 function Opening({ onOpen, onStart }: { onOpen: () => void; onStart: () => void }) {
-  const [phase, setPhase] = useState<"ready" | "pull" | "split" | "reveal">("ready");
-  const cover = useRef<HTMLDivElement>(null);
-  const reveal = useRef<HTMLVideoElement>(null);
-  const images = useRef<HTMLImageElement[]>([]);
-  const origin = useRef<number | null>(null);
+  const [frame, setFrame] = useState(1);
+  const [phase, setPhase] = useState<"closed" | "untying" | "opening">("closed");
+  const drag = useRef<{ y: number; frame: number } | null>(null);
+  const frameRef = useRef(1);
+  const raf = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openingRef = useRef(false);
 
   useEffect(() => {
-    images.current = frames.map(src => {
-      const image = new Image();
-      image.src = src;
-      return image;
+    const images = Array.from({ length: LAST_FRAME }, (_, i) => {
+      const img = new Image();
+      img.src = frameUrl(i + 1);
+      return img;
     });
+    const reveal = new Image();
+    reveal.src = "/reveal.jpg";
+    const curtain = new Image();
+    curtain.src = `${ASSETS}/opening/curtain-closed.png`;
+    return () => {
+      cancelAnimationFrame(raf.current);
+      if (timer.current) clearTimeout(timer.current);
+      void images;
+    };
   }, []);
 
-  useEffect(() => {
-    if (phase === "pull") {
-      const start = performance.now();
-      let id: number;
-      let last = -1;
-      const animate = (now: number) => {
-        const elapsed = now - start;
-        const index = Math.min(47, Math.floor(elapsed / 1000 * 48));
-        for (let i = index; i > last; i--) {
-          if (images.current[i].naturalWidth) {
-            cover.current?.style.setProperty("--frame", "url(" + frames[i] + ")");
-            last = i;
-            break;
-          }
-        }
-        if (elapsed >= 1200) setPhase("split");
-        else id = requestAnimationFrame(animate);
-      };
-      id = requestAnimationFrame(animate);
-      return () => cancelAnimationFrame(id);
-    }
-    if (phase === "split") {
-      const timeout = window.setTimeout(() => setPhase("reveal"), 560);
-      return () => window.clearTimeout(timeout);
-    }
-    if (phase === "reveal") {
-      const film = reveal.current!;
-      film.playbackRate = 1.9;
-      let cancelled = false;
-      film.play().catch(() => {
-        if (!cancelled) onOpen();
-      });
-      return () => { cancelled = true; };
-    }
-  }, [phase, onOpen]);
+  function updateFrame(n: number) {
+    frameRef.current = n;
+    setFrame(n);
+  }
 
-  function start() {
+  function finish() {
+    if (openingRef.current) return;
+    openingRef.current = true;
     onStart();
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       onOpen();
       return;
     }
-    setPhase("pull");
+    setPhase("untying");
+    const start = performance.now();
+    const first = frameRef.current;
+    const duration = Math.max(250, (LAST_FRAME - first) * 26);
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      updateFrame(Math.min(LAST_FRAME, Math.round(first + (LAST_FRAME - first) * progress)));
+      if (progress < 1) raf.current = requestAnimationFrame(tick);
+      else {
+        setPhase("opening");
+        timer.current = setTimeout(onOpen, 2850);
+      }
+    };
+    raf.current = requestAnimationFrame(tick);
   }
-  const showing = phase === "reveal";
+
   return <div className="intro-overlay">
     <div className="intro-stage">
-      <video ref={reveal} className="opening-image" muted playsInline preload="auto"
-        poster={ASSETS + "/opening/curtain-closed.png"} src="/reveal.mp4"
-        onEnded={onOpen} />
-      {!showing && <div ref={cover} className={"cover " + phase} aria-hidden="true">
-        <div className="leaf left" /><div className="leaf right" />
-      </div>}
-      {phase === "ready" && <button type="button" className="pull-zone" aria-label="Pull the lantern or tap to open the invitation"
-        onPointerDown={e => { origin.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
-        onPointerMove={e => { if (origin.current !== null && e.clientY - origin.current > 22) start(); }}
-        onPointerCancel={() => { origin.current = null; }}
-        onClick={start} />}
+      <RevealPanel />
+      {phase !== "opening" ? <RibbonPanel frame={frame} /> : <>
+        <div className="door door-left"><img className="opening-image" src={`${ASSETS}/opening/curtain-closed.png`} alt="" /></div>
+        <div className="door door-right"><img className="opening-image" src={`${ASSETS}/opening/curtain-closed.png`} alt="" /></div>
+        <div className="ribbon-dismiss"><RibbonPanel frame={LAST_FRAME} /></div>
+      </>}
+      <button className="pull-zone" type="button" aria-label="Pull the lantern or tap to open the invitation"
+        disabled={phase !== "closed"}
+        onPointerDown={e => {
+          onStart();
+          drag.current = { y: e.clientY, frame: frameRef.current };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={e => {
+          if (!drag.current || openingRef.current) return;
+          const delta = Math.max(0, e.clientY - drag.current.y);
+          const stageHeight = e.currentTarget.closest(".intro-stage")?.getBoundingClientRect().height || 700;
+          updateFrame(Math.max(1, Math.min(LAST_FRAME, Math.round(drag.current.frame + delta / (stageHeight * .26) * 47))));
+        }}
+        onPointerUp={e => {
+          if (drag.current) {
+            drag.current = null;
+            e.currentTarget.releasePointerCapture(e.pointerId);
+            finish();
+          }
+        }}
+        onPointerCancel={() => { drag.current = null; finish(); }}
+        onClick={finish} />
     </div>
   </div>;
 }
