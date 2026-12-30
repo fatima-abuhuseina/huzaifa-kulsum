@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { RotateCcw, ChevronDown } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 
 const ASSETS = "/cards/muslim-card1";
 
@@ -38,7 +38,7 @@ const frames = Array.from({ length: 48 }, (_, i) =>
 );
 
 function Opening({ onOpen }: { onOpen: () => void }) {
-  const [phase, setPhase] = useState<"ready" | "pull" | "split" | "reveal" | "still">("ready");
+  const [phase, setPhase] = useState<"ready" | "pull" | "split" | "reveal">("ready");
   const cover = useRef<HTMLDivElement>(null);
   const reveal = useRef<HTMLVideoElement>(null);
   const images = useRef<HTMLImageElement[]>([]);
@@ -82,22 +82,25 @@ function Opening({ onOpen }: { onOpen: () => void }) {
       film.playbackRate = 1.9;
       let cancelled = false;
       film.play().catch(() => {
-        if (!cancelled) setPhase("still");
+        if (!cancelled) onOpen();
       });
       return () => { cancelled = true; };
     }
-  }, [phase]);
+  }, [phase, onOpen]);
 
   function start() {
-    setPhase(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "still" : "pull");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      onOpen();
+      return;
+    }
+    setPhase("pull");
   }
-  const showing = phase === "reveal" || phase === "still";
+  const showing = phase === "reveal";
   return <div className="intro-overlay">
     <div className="intro-stage">
-      {phase === "still" ? <img className="opening-image" src="/reveal.jpg" alt="Huzaifa and Kulsum, 8 January 2027" /> :
-        <video ref={reveal} className="opening-image" muted playsInline preload="auto"
-          poster={ASSETS + "/opening/curtain-closed.png"} src="/reveal.mp4"
-          onEnded={() => setPhase("still")} />}
+      <video ref={reveal} className="opening-image" muted playsInline preload="auto"
+        poster={ASSETS + "/opening/curtain-closed.png"} src="/reveal.mp4"
+        onEnded={onOpen} />
       {!showing && <div ref={cover} className={"cover " + phase} aria-hidden="true">
         <div className="leaf left" /><div className="leaf right" />
       </div>}
@@ -106,10 +109,6 @@ function Opening({ onOpen }: { onOpen: () => void }) {
         onPointerMove={e => { if (origin.current !== null && e.clientY - origin.current > 22) start(); }}
         onPointerCancel={() => { origin.current = null; }}
         onClick={start} />}
-      {showing && <>
-        <button className="replay" aria-label="Replay invitation" onClick={() => { origin.current = null; cover.current?.style.setProperty("--frame", "url(" + frames[0] + ")"); reveal.current?.load(); setPhase("ready"); }}><RotateCcw /></button>
-        <button className="continue" onClick={onOpen}>Continue <ChevronDown /></button>
-      </>}
     </div>
   </div>;
 }
@@ -167,7 +166,7 @@ export default function Invitation() {
     document.querySelectorAll(".animate-in").forEach(el => observer.observe(el));
     return () => observer.disconnect();
   }, [isOpen]);
-  function open() { setIsOpen(true); window.scrollTo({ top: 0, behavior: "instant" }); }
+  const open = useCallback(() => { setIsOpen(true); window.scrollTo({ top: 0, behavior: "instant" }); }, []);
   function toggleMusic() {
     const audio = audioRef.current;
     if (!audio) return;
@@ -179,6 +178,7 @@ export default function Invitation() {
     <main className="invitation" aria-hidden={!isOpen} inert={!isOpen}>
       <section className="hero-section" aria-label="Huzaifa and Kulsum, 8 January 2027">
         <img className="hero-image" src="/reveal.jpg" alt="Huzaifa and Kulsum, 8 January 2027" />
+        <button className="replay" aria-label="Replay invitation" onClick={() => { window.scrollTo({ top: 0, behavior: "instant" }); setIsOpen(false); }}><RotateCcw /></button>
         <a className="scroll-hint" href="#verse" aria-label="Scroll down to invitation">Scroll down <span aria-hidden="true">↓</span></a>
       </section>
       <section id="verse" className="paper-section verse-section" aria-label="Surah An-Naba 78:8">
