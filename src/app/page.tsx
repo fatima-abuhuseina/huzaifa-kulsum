@@ -36,7 +36,7 @@ function RibbonPanel({ frame, couple, date }: { frame: number; couple: string; d
 
 function RevealPanel() {
   return <div className="reveal-panel" role="img" aria-label="Nikah invitation of Raja Sadaf and Mabrouk Aya, 24 January 2027">
-    <img className="opening-image" src={`${ASSETS}/section-bg-mosque.jpg`} alt="" draggable={false} />
+    <img className="opening-image" src={`${ASSETS}/section-bg-raja-sadaf-mabrouk-aya.png`} alt="" draggable={false} />
     <div className="intro-card-copy"><p>Nikah Invitation</p><h1>Raja Sadaf<span>&amp;</span>Mabrouk Aya</h1><p>24 January 2027</p></div>
   </div>;
 }
@@ -197,7 +197,7 @@ export default function Invitation() {
     {!isOpen && <Opening onOpen={open} onStart={startMusic} />}
     <main className="invitation" aria-hidden={!isOpen} inert={!isOpen}>
       <section className="hero-section" aria-label="Raja Sadaf and Mabrouk Aya, 24 January 2027">
-        <img className="hero-image" src={`${ASSETS}/section-bg-mosque.jpg`} alt="" /><div className="hero-copy"><p>Nikah Invitation</p><h1>Raja Sadaf <span>&amp;</span> Mabrouk Aya</h1><p>24 January 2027 · Rome</p></div>
+        <img className="hero-image" src={`${ASSETS}/section-bg-raja-sadaf-mabrouk-aya.png`} alt="" /><div className="hero-copy"><p>Nikah Invitation</p><h1>Raja Sadaf <span>&amp;</span> Mabrouk Aya</h1><p>24 January 2027 · Rome</p></div>
         <button className="replay" aria-label="Replay invitation" onClick={() => { window.scrollTo({ top: 0, behavior: "instant" }); setIsOpen(false); }}><RotateCcw /></button>
         <a className="scroll-hint" href="#verse" aria-label="Scroll down to invitation">Scroll down <span aria-hidden="true">↓</span></a>
       </section>
