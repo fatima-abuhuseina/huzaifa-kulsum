@@ -727,3 +727,5 @@ img {
 .ribbon-card-copy { position:absolute; z-index:1; top:15%; left:7%; right:7%; min-height:18%; display:flex; flex-direction:column; align-items:center; justify-content:center; box-sizing:border-box; padding:1.2cqw 2cqw; background:#f5efe5; border:1px solid #a88a57; color:#203c2e; text-align:center; }
 .ribbon-card-copy p { margin:.35cqw 0; font-size:2.7cqw; letter-spacing:.12em; text-transform:uppercase; }
 .ribbon-card-copy h2 { margin:.4cqw 0; font-size:5.4cqw; font-weight:400; line-height:1.12; text-wrap:balance; }
+
+.flow-video-section video { display:block; width:min(100%, 360px); max-height:80svh; object-fit:contain; margin:7cqw auto 0; border:1px solid var(--gold); }
