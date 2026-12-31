@@ -41,7 +41,7 @@ function RibbonPanel({ frame, couple, date }: { frame: number; couple: string; d
 
 function RevealPanel() {
   return <div className="reveal-panel" role="img" aria-label="Nikah invitation of Radhika and Rashid, 11 January 2027">
-    <img className="opening-image" src={`${ASSETS}/section-bg-mosque.jpg`} alt="" draggable={false} />
+    <img className="opening-image" src={`${ASSETS}/section-bg-radhika-rashid.png`} alt="" draggable={false} />
     <div className="intro-card-copy"><p>Nikah Invitation</p><h1>Radhika<span>&amp;</span>Rashid</h1><p>11 & 13 January 2027</p></div>
   </div>;
 }
@@ -202,7 +202,7 @@ export default function Invitation() {
     {!isOpen && <Opening onOpen={open} onStart={startMusic} />}
     <main className="invitation" aria-hidden={!isOpen} inert={!isOpen}>
       <section className="hero-section" aria-label="Radhika and Rashid, January 2027">
-        <img className="hero-image" src={`${ASSETS}/section-bg-mosque.jpg`} alt="" /><div className="hero-copy"><p>Nikah &amp; Reception Invitation</p><h1>Radhika <span>&amp;</span> Rashid</h1><p>11 &amp; 13 January 2027</p></div>
+        <img className="hero-image" src={`${ASSETS}/section-bg-radhika-rashid.png`} alt="" /><div className="hero-copy"><p>Nikah &amp; Reception Invitation</p><h1>Radhika <span>&amp;</span> Rashid</h1><p>11 &amp; 13 January 2027</p></div>
         <button className="replay" aria-label="Replay invitation" onClick={() => { window.scrollTo({ top: 0, behavior: "instant" }); setIsOpen(false); }}><RotateCcw /></button>
         <a className="scroll-hint" href="#verse" aria-label="Scroll down to invitation">Scroll down <span aria-hidden="true">↓</span></a>
       </section>
