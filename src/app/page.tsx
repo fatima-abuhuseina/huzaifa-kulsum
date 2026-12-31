@@ -27,9 +27,10 @@ const LAST_FRAME = 48;
 const frameUrl = (n: number) =>
   `${ASSETS}/opening/ribbon/${String(n).padStart(2, "0")}.jpg`;
 
-function RibbonPanel({ frame }: { frame: number }) {
+function RibbonPanel({ frame, couple, date }: { frame: number; couple: string; date: string }) {
   return <div className="ribbon-panel" aria-hidden="true">
     <img className="opening-image" src={frameUrl(frame)} alt="" draggable={false} />
+    <div className="ribbon-card-copy"><p>Nikah Invitation</p><h2>{couple}</h2><p>{date}</p></div>
   </div>;
 }
 
@@ -96,10 +97,10 @@ function Opening({ onOpen, onStart }: { onOpen: () => void; onStart: () => void 
   return <div className="intro-overlay">
     <div className="intro-stage">
       <RevealPanel />
-      {phase !== "opening" ? <RibbonPanel frame={frame} /> : <>
+      {phase !== "opening" ? <RibbonPanel frame={frame} couple="Raja Sadaf & Mabrouk Aya" date="24 January 2027" /> : <>
         <div className="door door-left"><img className="opening-image" src={`${ASSETS}/opening/curtain-closed.png`} alt="" /></div>
         <div className="door door-right"><img className="opening-image" src={`${ASSETS}/opening/curtain-closed.png`} alt="" /></div>
-        <div className="ribbon-dismiss"><RibbonPanel frame={LAST_FRAME} /></div>
+        <div className="ribbon-dismiss"><RibbonPanel frame={LAST_FRAME} couple="Raja Sadaf & Mabrouk Aya" date="24 January 2027" /></div>
       </>}
       <button className="pull-zone" type="button" aria-label="Pull the lantern or tap to open the invitation"
         disabled={phase !== "closed"}
