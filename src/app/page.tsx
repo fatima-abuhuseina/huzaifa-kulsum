@@ -225,7 +225,7 @@ export default function Invitation() {
           <Countdown />
         </div>
       </section>
-      <section className="paper-section flow-video-section"><div className="event-content animate-in"><h2>Invitation Film</h2><Ornament /><video src="/flow-intro.mp4" controls playsInline preload="metadata" aria-label="Google Flow wedding invitation film" /></div></section>
+      <section className="paper-section flow-video-section"><div className="event-content animate-in"><h2>Invitation Film</h2><Ornament /><div className="film-video-wrap"><video src="/flow-intro.mp4" controls playsInline preload="metadata" aria-label="Google Flow wedding invitation film for Raja Sadaf and Mabrouk Aya" /><div className="film-card-copy"><p>Nikah Invitation</p><h3>Raja Sadaf <span>&amp;</span> Mabrouk Aya</h3><p>24 January 2027</p></div></div></div></section>
       {events.map(event => <EventSection key={event.kind} event={event} />)}
       <section className="paper-section closing-section">
         <div className="closing-content animate-in">
