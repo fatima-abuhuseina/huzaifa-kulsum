@@ -7,24 +7,14 @@ import { RotateCcw } from "lucide-react";
 const ASSETS = "/cards/muslim-card1";
 
 const DUA = "بارك الله لكما وبارك عليكما وجمع بينكما بخير";
-const EVENT_DATE = new Date("2027-01-08T00:00:00+05:30").getTime();
-const MUSIC_SRC: string | null = "/music.mp3";
+const EVENT_DATE = new Date("2027-01-24T00:00:00+01:00").getTime();
+const MUSIC_SRC: string | null = null;
 
 const events = [
   {
-    title: "Nikah", day: "Friday", date: "8th January 2027", time: "After Namaz-e-Asar",
-    venue: "Masjid-e-Qutab Shahi", address: "Bagh-e-Aam, Public Garden, Nampally, Hyderabad",
+    title: "Nikah", day: "Sunday", date: "24 January 2027", time: "Time to be announced",
+    venue: "Islamic Cultural Centre of Italy and Grand Mosque of Rome", address: "Viale della Moschea, 85, 00197 Roma RM",
     image: "nikah-couple.png", kind: "nikah",
-  },
-  {
-    title: "Vidai", day: "Saturday", date: "9th January 2027", time: "9:00 PM",
-    venue: "Officer’s Mess Function Hall", address: "Gov. Press Road, Hyderabad",
-    image: null, kind: "vidai",
-  },
-  {
-    title: "Valima Dinner", day: "Monday", date: "11th January 2027", time: "9:00 PM",
-    venue: "Royal Hyatt Convention", address: "Pillar No. 211, Upperpally, Hyderabad",
-    image: "reception-couple.png", kind: "valima",
   },
 ];
 
@@ -44,8 +34,9 @@ function RibbonPanel({ frame }: { frame: number }) {
 }
 
 function RevealPanel() {
-  return <div className="reveal-panel" role="img" aria-label="Nikah invitation of Huzaifa and Kulsum, 8 January 2027">
-    <img className="opening-image" src="/reveal.jpg" alt="" draggable={false} />
+  return <div className="reveal-panel" role="img" aria-label="Nikah invitation of Raja Sadaf and Mabrouk Aya, 24 January 2027">
+    <img className="opening-image" src={`${ASSETS}/section-bg-mosque.jpg`} alt="" draggable={false} />
+    <div className="intro-card-copy"><p>Nikah Invitation</p><h1>Raja Sadaf<span>&amp;</span>Mabrouk Aya</h1><p>24 January 2027</p></div>
   </div>;
 }
 
@@ -64,8 +55,6 @@ function Opening({ onOpen, onStart }: { onOpen: () => void; onStart: () => void 
       img.src = frameUrl(i + 1);
       return img;
     });
-    const reveal = new Image();
-    reveal.src = "/reveal.jpg";
     const curtain = new Image();
     curtain.src = `${ASSETS}/opening/curtain-closed.png`;
     return () => {
@@ -149,7 +138,7 @@ function Countdown() {
     [Math.floor(seconds / 86400), "Days"], [Math.floor(seconds / 3600) % 24, "Hours"],
     [Math.floor(seconds / 60) % 60, "Minutes"], [seconds % 60, "Seconds"],
   ];
-  return <div className="countdown" aria-label="Countdown to 8 January 2027">
+  return <div className="countdown" aria-label="Countdown to 24 January 2027">
     <img src={`${ASSETS}/countdown-frame.png`} alt="" />
     <div className="countdown-units">{units.map(([n, label]) => <div key={label}><strong>{String(n).padStart(2, "0")}</strong><span>{label}</span></div>)}</div>
   </div>;
@@ -206,8 +195,8 @@ export default function Invitation() {
   return <>
     {!isOpen && <Opening onOpen={open} onStart={startMusic} />}
     <main className="invitation" aria-hidden={!isOpen} inert={!isOpen}>
-      <section className="hero-section" aria-label="Huzaifa and Kulsum, 8 January 2027">
-        <img className="hero-image" src="/reveal.jpg" alt="Huzaifa and Kulsum, 8 January 2027" />
+      <section className="hero-section" aria-label="Raja Sadaf and Mabrouk Aya, 24 January 2027">
+        <img className="hero-image" src={`${ASSETS}/section-bg-mosque.jpg`} alt="" /><div className="hero-copy"><p>Nikah Invitation</p><h1>Raja Sadaf <span>&amp;</span> Mabrouk Aya</h1><p>24 January 2027 · Rome</p></div>
         <button className="replay" aria-label="Replay invitation" onClick={() => { window.scrollTo({ top: 0, behavior: "instant" }); setIsOpen(false); }}><RotateCcw /></button>
         <a className="scroll-hint" href="#verse" aria-label="Scroll down to invitation">Scroll down <span aria-hidden="true">↓</span></a>
       </section>
@@ -221,18 +210,16 @@ export default function Invitation() {
       <section className="paper-section welcome-section" aria-label="The couple and their families">
         <div className="welcome-content animate-in">
           <p className="family-ribbon">Together with their families</p>
-          <h1>Mohammed Huzaifa Ansari</h1>
-          <p className="parent">Son of Mohammed Umar Ansari</p>
+          <h1>Raja Sadaf</h1>
           <div className="name-and">&amp;</div>
-          <h2 className="bride-name">Kulsum</h2>
-          <p className="parent">Daughter of Syed Maqsood Ali Sahab</p>
+          <h2 className="bride-name">Mabrouk Aya</h2>
         </div>
       </section>
       <section className="paper-section countdown-section">
         <div className="countdown-content animate-in">
           <h2>Save the Date</h2>
           <Ornament />
-          <p className="date-hero">8 January 2027</p>
+          <p className="date-hero">24 January 2027</p>
           <p className="countdown-caption">Counting down to our Nikah</p>
           <Countdown />
         </div>
@@ -246,11 +233,12 @@ export default function Invitation() {
           <p className="dua-meaning">May Allah bless you both, shower His blessings upon you both, and unite you in goodness.</p>
           <Ornament />
           <p className="closing-copy">We look forward to celebrating this blessed occasion with you.</p>
-          <p className="family">From Ansari's family</p>
+          
         </div>
       </section>
     </main>
     {MUSIC_SRC && <><audio ref={audioRef} src={MUSIC_SRC} loop preload="auto" /><button className="music-toggle" onClick={toggleMusic} aria-label={isPlaying ? "Pause music" : "Play music"}>{isPlaying ? "Ⅱ" : "♪"}</button></>}
   </>;
 }
+
 
