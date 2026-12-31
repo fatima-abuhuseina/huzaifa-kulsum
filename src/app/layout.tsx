@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Mohammed Huzaifa Ansari & Kulsum | Nikah Invitation",
-  description: "You are cordially invited to the Nikah, Vidai and Valima of Mohammed Huzaifa Ansari and Kulsum.",
+  title: "Radhika & Rashid | Nikah and Reception Invitation",
+  description: "You are invited to celebrate the Nikah and Reception of Radhika and Rashid in Lasalgaon, Maharashtra.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
